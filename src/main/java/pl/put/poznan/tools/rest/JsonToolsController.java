@@ -1,46 +1,36 @@
 package pl.put.poznan.tools.rest;
+
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import org.springframework.http.HttpStatus;
 import org.springframework.web.bind.annotation.*;
-import pl.put.poznan.tools.logic.JsonTools;
-
-import java.util.Arrays;
-
+import org.springframework.web.server.ResponseStatusException;
+import pl.put.poznan.tools.logic.JsonMinifier;
+import pl.put.poznan.tools.logic.model.InvalidJsonException;
+import pl.put.poznan.tools.logic.model.JsonDocument;
+import pl.put.poznan.tools.logic.model.JsonLoader;
 
 @RestController
-@RequestMapping("/{text}")
+@RequestMapping("/api")
 public class JsonToolsController {
 
     private static final Logger logger = LoggerFactory.getLogger(JsonToolsController.class);
 
-    @RequestMapping(method = RequestMethod.GET, produces = "application/json")
-    public String get(@PathVariable String text,
-                              @RequestParam(value="transforms", defaultValue="upper,escape") String[] transforms) {
+    private final JsonLoader loader = new JsonLoader();
+    private final JsonMinifier minifier = new JsonMinifier();
 
-        // log the parameters
-        logger.debug(text);
-        logger.debug(Arrays.toString(transforms));
+    @RequestMapping(value = "/minimize", method = RequestMethod.POST, produces = "application/json")
+    public String minimize(@RequestBody String json) {
+        logger.debug("POST /api/minimize received (inputLength={})", json.length());
 
-        // perform the transformation, you should run your logic here, below is just a silly example
-        JsonTools transformer = new JsonTools(transforms);
-        return transformer.transform(text);
+        try {
+            JsonDocument document = loader.load(json);
+            String result = minifier.minify(document);
+            logger.debug("POST /api/minimize succeeded (outputLength={})", result.length());
+            return result;
+        } catch (InvalidJsonException e) {
+            logger.warn("POST /api/minimize rejected: invalid JSON (line={}, column={})", e.getLine(), e.getColumn());
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, e.getMessage(), e);
+        }
     }
-
-    @RequestMapping(method = RequestMethod.POST, produces = "application/json")
-    public String post(@PathVariable String text,
-                      @RequestBody String[] transforms) {
-
-        // log the parameters
-        logger.debug(text);
-        logger.debug(Arrays.toString(transforms));
-
-        // perform the transformation, you should run your logic here, below is just a silly example
-        JsonTools transformer = new JsonTools(transforms);
-        return transformer.transform(text);
-    }
-
-
-
 }
-
-
