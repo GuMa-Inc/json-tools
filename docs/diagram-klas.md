@@ -1,5 +1,7 @@
 # Diagram UML JSON tools
 
+Docelowy model części serwerowej.
+
 ```mermaid
 classDiagram
     direction TB
@@ -9,29 +11,42 @@ classDiagram
     }
     class JsonToolsController {
         +minimize(json: String) String
+        +format(json: String) String
         +transform(json: String, options: TransformOptions) String
         +compare(left: String, right: String) ComparisonResult
     }
-    class JsonOutputFactory {
-        +create(document: JsonDocument, options: TransformOptions) JsonOutput
+    class JsonTransformerFactory {
+        +create(options: TransformOptions) JsonTransformer
+    }
+    class JsonTransformer {
+        <<interface>>
+        +transform(document: JsonDocument) JsonOutput
+    }
+    class BaseJsonTransformer {
+        +transform(document: JsonDocument) JsonOutput
+    }
+    class JsonTransformerDecorator {
+        <<abstract>>
+        #wrapped: JsonTransformer
+        +transform(document: JsonDocument) JsonOutput
+    }
+    class IncludeFieldsDecorator {
+        -properties: Set~String~
+        +transform(document: JsonDocument) JsonOutput
+    }
+    class ExcludeFieldsDecorator {
+        -properties: Set~String~
+        +transform(document: JsonDocument) JsonOutput
+    }
+    class MinifyingDecorator {
+        +transform(document: JsonDocument) JsonOutput
+    }
+    class FormattingDecorator {
+        +transform(document: JsonDocument) JsonOutput
     }
     class JsonOutput {
-        <<interface>>
-        +render() String
-    }
-    class BaseJsonOutput {
         -document: JsonDocument
-        +render() String
-    }
-    class FilterDecorator {
-        -wrapped: JsonOutput
-        -properties: Set~String~
-        -mode: FilterMode
-        +render() String
-    }
-    class FormatDecorator {
-        -wrapped: JsonOutput
-        -mode: FormatMode
+        -format: OutputFormat
         +render() String
     }
     class JsonLoader {
@@ -50,52 +65,50 @@ classDiagram
 
     JsonToolsApplication ..> JsonToolsController : uruchamia aplikację REST
     JsonToolsController ..> JsonLoader : wczytuje JSON
-    JsonToolsController ..> JsonOutputFactory : zleca złożenie
+    JsonToolsController ..> JsonTransformerFactory : zleca złożenie łańcucha
+    JsonToolsController ..> JsonTransformer : uruchamia łańcuch
     JsonToolsController ..> JsonOutput : wywołuje render
     JsonToolsController ..> TextComparator : zleca porównanie
-    JsonOutputFactory ..> JsonOutput : tworzy łańcuch
-    JsonOutputFactory ..> BaseJsonOutput : tworzy
-    JsonOutputFactory ..> FilterDecorator : opcjonalnie tworzy
-    JsonOutputFactory ..> FormatDecorator : opcjonalnie tworzy
+    JsonTransformerFactory ..> BaseJsonTransformer : tworzy bazę
+    JsonTransformerFactory ..> JsonTransformerDecorator : dobiera dekoratory
+    JsonTransformer <|.. BaseJsonTransformer
+    JsonTransformer <|.. JsonTransformerDecorator
+    JsonTransformerDecorator --> JsonTransformer : zawija
+    JsonTransformerDecorator <|-- IncludeFieldsDecorator
+    JsonTransformerDecorator <|-- ExcludeFieldsDecorator
+    JsonTransformerDecorator <|-- MinifyingDecorator
+    JsonTransformerDecorator <|-- FormattingDecorator
+    JsonTransformer ..> JsonOutput : zwraca
+    JsonOutput --> JsonDocument : przechowuje
     JsonLoader ..> JsonDocument : tworzy
-    BaseJsonOutput --> JsonDocument : używa
-    JsonOutput <|.. BaseJsonOutput
-    JsonOutput <|.. FilterDecorator
-    JsonOutput <|.. FormatDecorator
-    FilterDecorator --> JsonOutput : zawija
-    FormatDecorator --> JsonOutput : zawija
-    FilterDecorator ..> JsonLoader : parsuje wynik
-    FormatDecorator ..> JsonLoader : parsuje wynik
     TextComparator ..> ComparisonResult : zwraca
 ```
 
-## Stan implementacji
+## Przepływ transformacji
 
-Porównanie `main` (`bb92092`) z PR-em `refactor` (`7e0c8c1`).
-
-| Klasa w UML | Rola | Co już jest |
-|---|---|---|
-| `JsonToolsApplication` | Uruchamia aplikację Spring Boot. | Na `main`. |
-| `JsonToolsController` | Obsługuje żądania REST. | Na `main` działa `/api/minimize`. Brakuje `transform` i `compare`. |
-| `JsonLoader` | Sprawdza JSON i wczytuje go do modelu. | Na `main` od `4816f5b`. |
-| `JsonDocument` | Przechowuje drzewo JSON i pozwala je skopiować. | Na `main` od `4816f5b`. |
-| `JsonOutput` | Udostępnia wynik przez `render()`. | W PR podobną rolę pełni `JsonTransformer.transform(document)`. |
-| `BaseJsonOutput` | Przechowuje dokument i zwraca jego tekst jako początek łańcucha. | W PR `BaseJsonTransformer` dostaje dokument przy każdym wywołaniu. |
-| `JsonOutputFactory` | Składa dekoratory według opcji żądania. | Do implementacji. W PR kontroler tworzy jeden stały łańcuch. |
-| `FilterDecorator` | Zachowuje lub usuwa wskazane pola. | Do implementacji. |
-| `FormatDecorator` | Zapisuje JSON w jednej linii lub z wcięciami. | Minifikacja jest w `JsonMinifier` na `main` i w `MinifyingDecorator` w PR. Brakuje trybu z wcięciami. |
-| `TextComparator` | Wskazuje różniące się linie dwóch tekstów. | Do implementacji. |
-| `ComparisonResult` | Przechowuje listę różnic do zwrócenia przez API. | Do implementacji. |
-
-## Dekorator
-
-`JsonOutput` jest wspólnym interfejsem. Obiekt bazowy udostępnia dokument, a dekoratory zawijają go i dodają kolejne operacje. Przykład:
+Kontroler wczytuje JSON przez `JsonLoader`. Fabryka dobiera dekoratory według `TransformOptions`, czyli wyboru filtra, listy pól i opcjonalnego formatu. Wywołania `/api/minimize` i `/api/format` przekazują odpowiednio gotową opcję minifikacji lub formatowania.
 
 ```text
-FormatDecorator(MINIFY)
-    └── FilterDecorator(INCLUDE, wybrane pola)
-            └── BaseJsonOutput(dokument)
+MinifyingDecorator
+    └── IncludeFieldsDecorator(wybrane pola)
+            └── BaseJsonTransformer
 ```
 
-Wynik przechodzi najpierw przez filtr, a potem przez minifikację. Fabryka tworzy łańcuch na podstawie opcji żądania.
+Baza przekazuje dokument jako `JsonOutput`. Filtr działa na kopii dokumentu i zachowuje ustawienie formatu. Dekorator formatu ustawia `COMPACT` lub `PRETTY` i zachowuje dokument. Kontroler wywołuje `render()` na gotowym wyniku, więc JSON jest parsowany raz na wejściu i serializowany raz na wyjściu.
+
+Projekt zakłada maksymalnie jeden filtr i jeden format na żądanie. Dla nowej operacji `transform` proponowany format domyślny to `PRETTY`. Porównywanie tekstów ma osobny przepływ.
+
+## Stan implementacji
+
+Stan według porównanych commitów `bb92092` (baza), `7e0c8c1` (refaktoryzacja) i `cc8e808` (formatowanie).
+
+| Klasy | Stan i następna zmiana |
+|---|---|
+| `JsonToolsApplication`, `JsonLoader`, `JsonDocument` | Są w bazie. Użyć istniejących klas. |
+| `JsonToolsController` | Minifikacja jest w bazie, formatowanie w `cc8e808`. Podpiąć fabrykę do obu ścieżek. Metody `transform` i `compare` są planowane. |
+| `JsonTransformer`, `BaseJsonTransformer`, `JsonTransformerDecorator` | Są w `7e0c8c1`. Zachować wspólną klasę i delegowanie. Zmienić wynik z `String` na `JsonOutput`. |
+| `MinifyingDecorator`, `FormattingDecorator` | Są odpowiednio w `7e0c8c1` i `cc8e808`. Dekoratory mają ustawiać format, a istniejący zapis zwarty i zapis z wcięciami można wykorzystać w `JsonOutput.render()`. |
+| `JsonTransformerFactory`, `JsonOutput` | Do dodania. Fabryka buduje łańcuch, a wynik łączy dokument z formatem. |
+| `IncludeFieldsDecorator`, `ExcludeFieldsDecorator` | Do dodania osobno. Uzgodnić zakres filtrowania zagnieżdżonych pól i kryterium wykluczania z backlogu. |
+| `TextComparator`, `ComparisonResult` | Do dodania. Porównują dwa teksty i opisują różnice między liniami. |
 
