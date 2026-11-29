@@ -24,7 +24,16 @@ public class JsonToolsController {
 
     @RequestMapping(value = "/minimize", method = RequestMethod.POST, produces = "application/json")
     public String minimize(@RequestBody String json) {
-        logger.debug("POST /api/minimize received (inputLength={})", json.length());
+        return executeTransform("/api/minimize", json, minifier);
+    }
+
+    @RequestMapping(value = "/format", method = RequestMethod.POST, produces = "application/json")
+    public String format(@RequestBody String json) {
+        return executeTransform("/api/format", json, formatter);
+    }
+
+    private String executeTransform(String endpoint, String json, JsonTransformer transformer) {
+        logger.debug("POST {} received (inputLength={})", endpoint, json.length());
 
         try {
             JsonDocument document = loader.load(json);
@@ -34,7 +43,7 @@ public class JsonToolsController {
             logger.debug("POST /api/minimize succeeded (outputLength={})", result.length());
             return result;
         } catch (InvalidJsonException e) {
-            logger.warn("POST /api/minimize rejected: invalid JSON (line={}, column={})", e.getLine(), e.getColumn());
+            logger.warn("POST {} rejected: invalid JSON (line={}, column={})", endpoint, e.getLine(), e.getColumn());
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, e.getMessage(), e);
         }
     }
