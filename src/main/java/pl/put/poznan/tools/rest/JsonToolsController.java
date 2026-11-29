@@ -21,12 +21,15 @@ public class JsonToolsController {
 
     @RequestMapping(value = "/minimize", method = RequestMethod.POST, produces = "application/json")
     public String minimize(@RequestBody String json) {
-        logger.debug(json);
+        logger.debug("POST /api/minimize received (inputLength={})", json.length());
 
         try {
             JsonDocument document = loader.load(json);
-            return minifier.minify(document);
+            String result = minifier.minify(document);
+            logger.debug("POST /api/minimize succeeded (outputLength={})", result.length());
+            return result;
         } catch (InvalidJsonException e) {
+            logger.warn("POST /api/minimize rejected: invalid JSON (line={}, column={})", e.getLine(), e.getColumn());
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, e.getMessage(), e);
         }
     }
