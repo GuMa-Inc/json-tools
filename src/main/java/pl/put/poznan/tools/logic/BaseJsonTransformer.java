@@ -8,10 +8,11 @@ import com.fasterxml.jackson.databind.ObjectMapper;
 
 import pl.put.poznan.tools.logic.model.JsonDocument;
 
-public class JsonMinifier {
+public class BaseJsonTransformer implements JsonTransformer {
     private final ObjectMapper mapper = new ObjectMapper();
 
-    public String minify(JsonDocument document) {
+    @Override
+    public String transform(JsonDocument document) {
         Objects.requireNonNull(document, "document");
         try {
             return mapper.writeValueAsString(document.getRoot());
