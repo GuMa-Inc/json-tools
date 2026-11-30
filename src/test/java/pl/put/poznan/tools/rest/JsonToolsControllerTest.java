@@ -89,17 +89,11 @@ class JsonToolsControllerTest {
 
     @Test
     void formatAcceptsTextPlainContentType() throws Exception {
-        String expected = String.join("\n",
-                "{",
-                "  \"ok\": true",
-                "}"
-        );
-
         mockMvc.perform(post("/api/format")
                         .contentType(MediaType.TEXT_PLAIN)
                         .content("{\"ok\":true}"))
                 .andExpect(status().isOk())
-                .andExpect(content().string(expected));
+                .andExpect(content().string("{\n  \"ok\": true\n}"));
     }
 
     @Test

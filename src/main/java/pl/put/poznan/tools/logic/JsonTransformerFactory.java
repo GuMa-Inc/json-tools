@@ -9,6 +9,8 @@ public class JsonTransformerFactory {
 
         if (effectiveOptions.getFormat() == OutputFormat.COMPACT) {
             transformer = new MinifyingDecorator(transformer);
+        } else if (effectiveOptions.getFormat() == OutputFormat.PRETTY) {
+            transformer = new FormattingDecorator(transformer);
         }
 
         return transformer;

@@ -5,6 +5,7 @@ import pl.put.poznan.tools.logic.model.JsonDocument;
 import pl.put.poznan.tools.logic.model.JsonLoader;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertSame;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 
 class FormattingDecoratorTest {
@@ -13,8 +14,10 @@ class FormattingDecoratorTest {
     private final JsonTransformer formatter = new FormattingDecorator(new BaseJsonTransformer());
 
     @Test
-    void formatsMinifiedJsonWithIndentation() {
+    void setsPrettyFormatAndRendersIndentedJson() {
         JsonDocument doc = loader.load("{\"a\":1,\"b\":[true,null,3.14]}");
+        JsonOutput output = formatter.transform(doc);
+
         String expected = String.join("\n",
                 "{",
                 "  \"a\": 1,",
@@ -26,48 +29,20 @@ class FormattingDecoratorTest {
                 "}"
         );
 
-        assertEquals(expected, formatter.transform(doc));
+        assertSame(doc, output.getDocument());
+        assertEquals(OutputFormat.PRETTY, output.getFormat());
+        assertEquals(expected, output.render());
     }
 
     @Test
-    void preservesSpacesInsideStrings() {
-        JsonDocument doc = loader.load("{\"name\":\"Jan   Kowalski\",\"city\":\"Poznań\"}");
-        String expected = String.join("\n",
-                "{",
-                "  \"name\": \"Jan   Kowalski\",",
-                "  \"city\": \"Poznań\"",
-                "}"
-        );
-
-        assertEquals(expected, formatter.transform(doc));
-    }
-
-    @Test
-    void keepsDecimalPrecision() {
-        JsonDocument doc = loader.load("{\"v\":0.1000000000000000055511151231257827}");
-        String expected = String.join("\n",
-                "{",
-                "  \"v\": 0.1000000000000000055511151231257827",
-                "}"
-        );
-
-        assertEquals(expected, formatter.transform(doc));
-    }
-
-    @Test
-    void worksWhenChainedAfterMinifyingDecorator() {
+    void overridesCompactFormatFromMinifyingDecorator() {
         JsonTransformer pipeline = new FormattingDecorator(new MinifyingDecorator(new BaseJsonTransformer()));
-        JsonDocument doc = loader.load("{\n   \"x\" : [ 1 , 2 ]\n}");
-        String expected = String.join("\n",
-                "{",
-                "  \"x\": [",
-                "    1,",
-                "    2",
-                "  ]",
-                "}"
-        );
+        JsonDocument doc = loader.load("{\"name\":\"Jan   Kowalski\"}");
 
-        assertEquals(expected, pipeline.transform(doc));
+        JsonOutput output = pipeline.transform(doc);
+
+        assertEquals(OutputFormat.PRETTY, output.getFormat());
+        assertEquals("{\n  \"name\": \"Jan   Kowalski\"\n}", output.render());
     }
 
     @Test

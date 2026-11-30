@@ -19,4 +19,10 @@ class JsonTransformerFactoryTest {
         JsonTransformer transformer = factory.create(TransformOptions.minify());
         assertTrue(transformer instanceof MinifyingDecorator);
     }
+
+    @Test
+    void wrapsWithFormattingDecoratorForPrettyOption() {
+        JsonTransformer transformer = factory.create(TransformOptions.pretty());
+        assertTrue(transformer instanceof FormattingDecorator);
+    }
 }
