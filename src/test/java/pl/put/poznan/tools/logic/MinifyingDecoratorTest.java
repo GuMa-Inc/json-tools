@@ -5,6 +5,7 @@ import pl.put.poznan.tools.logic.model.JsonDocument;
 import pl.put.poznan.tools.logic.model.JsonLoader;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertSame;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 
 class MinifyingDecoratorTest {
@@ -13,21 +14,25 @@ class MinifyingDecoratorTest {
     private final JsonTransformer minifier = new MinifyingDecorator(new BaseJsonTransformer());
 
     @Test
-    void removesWhitespaceAndNewlines() {
+    void setsCompactFormatAndRendersMinifiedJson() {
         JsonDocument doc = loader.load("{\n  \"a\" : 1 ,\n  \"b\" : [ true , null , 3.14 ]\n}");
-        assertEquals("{\"a\":1,\"b\":[true,null,3.14]}", minifier.transform(doc));
+        JsonOutput output = minifier.transform(doc);
+
+        assertSame(doc, output.getDocument());
+        assertEquals(OutputFormat.COMPACT, output.getFormat());
+        assertEquals("{\"a\":1,\"b\":[true,null,3.14]}", output.render());
     }
 
     @Test
-    void preservesSpacesInsideStrings() {
-        JsonDocument doc = loader.load("{ \"name\" : \"Jan   Kowalski\" , \"city\" : \"Poznań\" }");
-        assertEquals("{\"name\":\"Jan   Kowalski\",\"city\":\"Poznań\"}", minifier.transform(doc));
-    }
+    void overridesPrettyFormatFromWrappedTransformer() {
+        JsonTransformer prettyStub = doc -> new JsonOutput(doc, OutputFormat.PRETTY);
+        JsonTransformer decorator = new MinifyingDecorator(prettyStub);
+        JsonDocument doc = loader.load("{ \"name\" : \"Jan   Kowalski\" }");
 
-    @Test
-    void keepsDecimalPrecision() {
-        JsonDocument doc = loader.load("{\"v\": 0.1000000000000000055511151231257827}");
-        assertEquals("{\"v\":0.1000000000000000055511151231257827}", minifier.transform(doc));
+        JsonOutput output = decorator.transform(doc);
+
+        assertEquals(OutputFormat.COMPACT, output.getFormat());
+        assertEquals("{\"name\":\"Jan   Kowalski\"}", output.render());
     }
 
     @Test

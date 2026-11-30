@@ -12,7 +12,7 @@ public abstract class JsonTransformerDecorator implements JsonTransformer {
     }
 
     @Override
-    public String transform(JsonDocument document) {
+    public JsonOutput transform(JsonDocument document) {
         return wrapped.transform(document);
     }
 }
