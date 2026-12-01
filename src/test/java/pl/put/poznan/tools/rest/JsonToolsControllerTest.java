@@ -64,4 +64,59 @@ class JsonToolsControllerTest {
                         .contentType(MediaType.APPLICATION_JSON))
                 .andExpect(status().isBadRequest());
     }
+
+    @Test
+    void formatsValidJson() throws Exception {
+        String input = "{\"imie\":\"Jan Kowalski\",\"liczby\":[1,2,3]}";
+        String expected = String.join("\n",
+                "{",
+                "  \"imie\": \"Jan Kowalski\",",
+                "  \"liczby\": [",
+                "    1,",
+                "    2,",
+                "    3",
+                "  ]",
+                "}"
+        );
+
+        mockMvc.perform(post("/api/format")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(input))
+                .andExpect(status().isOk())
+                .andExpect(content().contentTypeCompatibleWith(MediaType.APPLICATION_JSON))
+                .andExpect(content().string(expected));
+    }
+
+    @Test
+    void formatAcceptsTextPlainContentType() throws Exception {
+        mockMvc.perform(post("/api/format")
+                        .contentType(MediaType.TEXT_PLAIN)
+                        .content("{\"ok\":true}"))
+                .andExpect(status().isOk())
+                .andExpect(content().string("{\n  \"ok\": true\n}"));
+    }
+
+    @Test
+    void formatReturns400OnInvalidJson() throws Exception {
+        mockMvc.perform(post("/api/format")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{ \"broken\": "))
+                .andExpect(status().isBadRequest())
+                .andExpect(status().reason(containsString("Invalid JSON")));
+    }
+
+    @Test
+    void formatReturns400OnBlankBody() throws Exception {
+        mockMvc.perform(post("/api/format")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("   "))
+                .andExpect(status().isBadRequest());
+    }
+
+    @Test
+    void formatReturns400OnEmptyBody() throws Exception {
+        mockMvc.perform(post("/api/format")
+                        .contentType(MediaType.APPLICATION_JSON))
+                .andExpect(status().isBadRequest());
+    }
 }
