@@ -19,18 +19,19 @@ class JsonTransformerDecoratorTest {
 
     @Test
     void delegatesTransformToWrappedTransformer() {
+        JsonDocument doc = loader.load("{\"key\": \"value\"}");
+        JsonOutput expected = new JsonOutput(doc, OutputFormat.PRETTY);
         AtomicReference<JsonDocument> received = new AtomicReference<>();
         JsonTransformer wrapped = document -> {
             received.set(document);
-            return null;
+            return expected;
         };
 
         JsonTransformerDecorator decorator = new JsonTransformerDecorator(wrapped) {};
-        JsonDocument doc = loader.load("{\"key\": \"value\"}");
 
         JsonOutput result = decorator.transform(doc);
 
         assertSame(doc, received.get());
-        assertNull(result);
+        assertSame(expected, result);
     }
 }
