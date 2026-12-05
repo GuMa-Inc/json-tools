@@ -3,6 +3,7 @@ package pl.put.poznan.tools.logic.model;
 import com.fasterxml.jackson.databind.JsonNode;
 
 import java.util.Objects;
+import java.util.Optional;
 
 /**
  * Internal data model of a loaded JSON document.
@@ -32,6 +33,15 @@ public final class JsonDocument {
     /** @return true if the root is a JSON array */
     public boolean isArray() {
         return root.isArray();
+    }
+
+    /** @return the child value under the given field name as a document, or empty if absent */
+    public Optional<JsonDocument> getField(String fieldName) {
+        Objects.requireNonNull(fieldName, "fieldName");
+        if (!root.isObject() || !root.has(fieldName)) {
+            return Optional.empty();
+        }
+        return Optional.of(new JsonDocument(root.get(fieldName)));
     }
 
     /** @return an independent deep copy of this document */
