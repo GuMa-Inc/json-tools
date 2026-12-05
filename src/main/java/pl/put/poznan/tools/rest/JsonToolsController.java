@@ -5,6 +5,7 @@ import org.slf4j.LoggerFactory;
 import org.springframework.http.HttpStatus;
 import org.springframework.web.bind.annotation.*;
 import org.springframework.web.server.ResponseStatusException;
+import pl.put.poznan.tools.logic.FilterMode;
 import pl.put.poznan.tools.logic.JsonOutput;
 import pl.put.poznan.tools.logic.JsonTransformer;
 import pl.put.poznan.tools.logic.JsonTransformerFactory;
@@ -35,6 +36,43 @@ public class JsonToolsController {
             return result;
         } catch (InvalidJsonException e) {
             logger.warn("POST /api/minimize rejected: invalid JSON (line={}, column={})", e.getLine(), e.getColumn());
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, e.getMessage(), e);
+        }
+    }
+
+    @RequestMapping(value = "/filter/include", method = RequestMethod.POST, produces = "application/json")
+    public String filterInclude(@RequestBody String json) {
+        return filter(json, FilterMode.INCLUDE);
+    }
+
+    @RequestMapping(value = "/filter/exclude", method = RequestMethod.POST, produces = "application/json")
+    public String filterExclude(@RequestBody String json) {
+        return filter(json, FilterMode.EXCLUDE);
+    }
+
+    private String filter(String json, FilterMode mode) {
+        String endpoint = (mode == FilterMode.INCLUDE) ? "/api/filter/include" : "/api/filter/exclude";
+        logger.debug("POST {} received (inputLength={})", endpoint, json.length());
+
+        try {
+            JsonDocument requestDoc = loader.load(json);
+            FilterRequest request = FilterRequest.from(requestDoc);
+
+            TransformOptions options = (mode == FilterMode.INCLUDE)
+                    ? TransformOptions.include(request.getProperties())
+                    : TransformOptions.exclude(request.getProperties());
+
+            JsonTransformer transformer = transformerFactory.create(options);
+            JsonOutput output = transformer.transform(request.getData());
+            String result = output.render();
+            logger.debug("POST {} succeeded (propertiesCount={}, outputLength={})",
+                    endpoint, request.getProperties().size(), result.length());
+            return result;
+        } catch (InvalidJsonException e) {
+            logger.warn("POST {} rejected: invalid JSON (line={}, column={})", endpoint, e.getLine(), e.getColumn());
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, e.getMessage(), e);
+        } catch (IllegalArgumentException e) {
+            logger.warn("POST {} rejected: {}", endpoint, e.getMessage());
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, e.getMessage(), e);
         }
     }

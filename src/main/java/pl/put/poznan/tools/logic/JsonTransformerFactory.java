@@ -7,6 +7,12 @@ public class JsonTransformerFactory {
 
         JsonTransformer transformer = new BaseJsonTransformer();
 
+        if (effectiveOptions.getFilterMode() == FilterMode.INCLUDE) {
+            transformer = new IncludeFieldsDecorator(transformer, effectiveOptions.getProperties());
+        } else if (effectiveOptions.getFilterMode() == FilterMode.EXCLUDE) {
+            transformer = new ExcludeFieldsDecorator(transformer, effectiveOptions.getProperties());
+        }
+
         if (effectiveOptions.getFormat() == OutputFormat.COMPACT) {
             transformer = new MinifyingDecorator(transformer);
         }
