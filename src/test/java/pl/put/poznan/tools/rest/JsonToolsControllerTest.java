@@ -110,4 +110,108 @@ class JsonToolsControllerTest {
                         .content("{\"data\": "))
                 .andExpect(status().isBadRequest());
     }
+
+    @Test
+    void returnsDifferencesForTwoTexts() throws Exception {
+        String request = "{"
+                + "\"text1\": \"{\\n  \\\"name\\\": \\\"Jan\\\",\\n  \\\"age\\\": 23\\n}\","
+                + "\"text2\": \"{\\n  \\\"name\\\": \\\"Jan\\\",\\n  \\\"age\\\": 25\\n}\""
+                + "}";
+
+        String expected = "{"
+                + "\"differences\": ["
+                + "  {\"line\": 3, \"text1\": \"  \\\"age\\\": 23\", \"text2\": \"  \\\"age\\\": 25\"}"
+                + "]"
+                + "}";
+
+        mockMvc.perform(post("/api/diff")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(request))
+                .andExpect(status().isOk())
+                .andExpect(content().contentTypeCompatibleWith(MediaType.APPLICATION_JSON))
+                .andExpect(content().json(expected, true));
+    }
+
+    @Test
+    void returnsEmptyDifferencesForTwoEmptyTexts() throws Exception {
+        mockMvc.perform(post("/api/diff")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"text1\": \"\", \"text2\": \"\"}"))
+                .andExpect(status().isOk())
+                .andExpect(content().json("{\"differences\": []}", true));
+    }
+
+    @Test
+    void returnsAllLinesAsDifferencesWhenOneTextIsEmpty() throws Exception {
+        String expected = "{"
+                + "\"differences\": ["
+                + "  {\"line\": 1, \"text1\": null, \"text2\": \"pierwsza\"},"
+                + "  {\"line\": 2, \"text1\": null, \"text2\": \"druga\"}"
+                + "]"
+                + "}";
+
+        mockMvc.perform(post("/api/diff")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"text1\": \"\", \"text2\": \"pierwsza\\ndruga\"}"))
+                .andExpect(status().isOk())
+                .andExpect(content().json(expected, true));
+    }
+
+    @Test
+    void returns400WhenDiffRequestIsInvalid() throws Exception {
+        mockMvc.perform(post("/api/diff")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"text1\": \"tylko jeden\"}"))
+                .andExpect(status().isBadRequest());
+
+        mockMvc.perform(post("/api/diff")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"text1\": 123, \"text2\": \"abc\"}"))
+                .andExpect(status().isBadRequest());
+
+        mockMvc.perform(post("/api/diff")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{ zepsuty json"))
+                .andExpect(status().isBadRequest());
+    }
+
+    @Test
+    void comparesArbitraryPlainText() throws Exception {
+        String expected = "{"
+                + "\"differences\": ["
+                + "  {\"line\": 1, \"text1\": \"Ala ma kota\", \"text2\": \"Ala ma psa\"}"
+                + "]"
+                + "}";
+
+        mockMvc.perform(post("/api/diff")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"text1\": \"Ala ma kota\\nKoniec\", \"text2\": \"Ala ma psa\\nKoniec\"}"))
+                .andExpect(status().isOk())
+                .andExpect(content().json(expected, true));
+    }
+
+    @Test
+    void returnsEmptyDifferencesForIdenticalNonEmptyTexts() throws Exception {
+        mockMvc.perform(post("/api/diff")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"text1\": \"linia 1\\nlinia 2\", \"text2\": \"linia 1\\nlinia 2\"}"))
+                .andExpect(status().isOk())
+                .andExpect(content().json("{\"differences\": []}", true));
+    }
+
+    @Test
+    void returnsAllLinesAsDifferencesWhenSecondTextIsEmpty() throws Exception {
+        String expected = "{"
+                + "\"differences\": ["
+                + "  {\"line\": 1, \"text1\": \"pierwsza\", \"text2\": null},"
+                + "  {\"line\": 2, \"text1\": \"druga\", \"text2\": null}"
+                + "]"
+                + "}";
+
+        mockMvc.perform(post("/api/diff")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"text1\": \"pierwsza\\ndruga\", \"text2\": \"\"}"))
+                .andExpect(status().isOk())
+                .andExpect(content().json(expected, true));
+    }
 }
