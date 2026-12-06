@@ -5,10 +5,12 @@ import org.slf4j.LoggerFactory;
 import org.springframework.http.HttpStatus;
 import org.springframework.web.bind.annotation.*;
 import org.springframework.web.server.ResponseStatusException;
+import pl.put.poznan.tools.logic.ComparisonResult;
 import pl.put.poznan.tools.logic.FilterMode;
 import pl.put.poznan.tools.logic.JsonOutput;
 import pl.put.poznan.tools.logic.JsonTransformer;
 import pl.put.poznan.tools.logic.JsonTransformerFactory;
+import pl.put.poznan.tools.logic.TextComparator;
 import pl.put.poznan.tools.logic.TransformOptions;
 import pl.put.poznan.tools.logic.model.InvalidJsonException;
 import pl.put.poznan.tools.logic.model.JsonDocument;
@@ -22,6 +24,7 @@ public class JsonToolsController {
 
     private final JsonLoader loader = new JsonLoader();
     private final JsonTransformerFactory transformerFactory = new JsonTransformerFactory();
+    private final TextComparator textComparator = new TextComparator();
 
     @RequestMapping(value = "/minimize", method = RequestMethod.POST, produces = "application/json")
     public String minimize(@RequestBody String json) {
@@ -48,6 +51,25 @@ public class JsonToolsController {
     @RequestMapping(value = "/filter/exclude", method = RequestMethod.POST, produces = "application/json")
     public String filterExclude(@RequestBody String json) {
         return filter(json, FilterMode.EXCLUDE);
+    }
+
+    @RequestMapping(value = "/diff", method = RequestMethod.POST, produces = "application/json")
+    public ComparisonResult diff(@RequestBody String json) {
+        logger.debug("POST /api/diff received (inputLength={})", json.length());
+
+        try {
+            JsonDocument requestDoc = loader.load(json);
+            DiffRequest request = DiffRequest.from(requestDoc);
+            ComparisonResult result = textComparator.compare(request.getText1(), request.getText2());
+            logger.debug("POST /api/diff succeeded (differencesCount={})", result.getDifferences().size());
+            return result;
+        } catch (InvalidJsonException e) {
+            logger.warn("POST /api/diff rejected: invalid JSON (line={}, column={})", e.getLine(), e.getColumn());
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, e.getMessage(), e);
+        } catch (IllegalArgumentException e) {
+            logger.warn("POST /api/diff rejected: {}", e.getMessage());
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, e.getMessage(), e);
+        }
     }
 
     private String filter(String json, FilterMode mode) {
