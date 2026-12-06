@@ -11,11 +11,23 @@ import java.util.Map;
 import java.util.Objects;
 import java.util.Set;
 
+/**
+ * Decorator that removes specified dot-separated property paths from a {@link JsonDocument}
+ * while preserving container structures and array element positions.
+ */
 public class ExcludeFieldsDecorator extends JsonTransformerDecorator {
 
     private final Set<String> properties;
     private final FieldPathTree pathTree;
 
+    /**
+     * Creates a decorator excluding the given property paths.
+     *
+     * @param wrapped    delegate transformer
+     * @param properties dot-separated property paths to remove
+     * @throws NullPointerException     if {@code wrapped} or {@code properties} is {@code null}
+     * @throws IllegalArgumentException if any property path is {@code null} or blank
+     */
     public ExcludeFieldsDecorator(JsonTransformer wrapped, Collection<String> properties) {
         super(wrapped);
         Objects.requireNonNull(properties, "properties");
@@ -23,10 +35,16 @@ public class ExcludeFieldsDecorator extends JsonTransformerDecorator {
         this.properties = Collections.unmodifiableSet(new LinkedHashSet<>(properties));
     }
 
+    /**
+     * @return unmodifiable set of excluded property paths
+     */
     public Set<String> getProperties() {
         return properties;
     }
 
+    /**
+     * {@inheritDoc}
+     */
     @Override
     public JsonOutput transform(JsonDocument document) {
         JsonOutput output = super.transform(document);

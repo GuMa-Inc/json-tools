@@ -6,8 +6,19 @@ import java.util.Collections;
 import java.util.List;
 import java.util.Objects;
 
+/**
+ * Compares two texts line by line after normalizing line endings ({@code \r\n} and {@code \r} to {@code \n}).
+ */
 public class TextComparator {
 
+    /**
+     * Compares two strings line by line and collects all differing lines.
+     *
+     * @param left  first text to compare
+     * @param right second text to compare
+     * @return {@link ComparisonResult} containing 1-based line differences
+     * @throws NullPointerException if {@code left} or {@code right} is {@code null}
+     */
     public ComparisonResult compare(String left, String right) {
         Objects.requireNonNull(left, "left");
         Objects.requireNonNull(right, "right");

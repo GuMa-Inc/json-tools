@@ -1,5 +1,6 @@
 package pl.put.poznan.tools.rest;
 
+import io.swagger.v3.oas.annotations.Operation;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.http.HttpStatus;
@@ -16,6 +17,9 @@ import pl.put.poznan.tools.logic.model.InvalidJsonException;
 import pl.put.poznan.tools.logic.model.JsonDocument;
 import pl.put.poznan.tools.logic.model.JsonLoader;
 
+/**
+ * REST controller exposing JSON transformation endpoints under {@code /api}.
+ */
 @RestController
 @RequestMapping("/api")
 public class JsonToolsController {
@@ -26,6 +30,14 @@ public class JsonToolsController {
     private final JsonTransformerFactory transformerFactory = new JsonTransformerFactory();
     private final TextComparator textComparator = new TextComparator();
 
+    /**
+     * Minifies a JSON document by removing all non-essential whitespace.
+     *
+     * @param json raw JSON input payload
+     * @return compact single-line JSON representation
+     * @throws ResponseStatusException with HTTP 400 if the input is empty or invalid JSON
+     */
+    @Operation(summary = "Minify JSON", description = "Returns a compact single-line JSON without unnecessary whitespace.")
     @RequestMapping(value = "/minimize", method = RequestMethod.POST, produces = "application/json")
     public String minimize(@RequestBody String json) {
         logger.debug("POST /api/minimize received (inputLength={})", json.length());
@@ -43,16 +55,40 @@ public class JsonToolsController {
         }
     }
 
+    /**
+     * Filters a JSON document to retain only the specified property paths.
+     *
+     * @param json JSON object containing {@code data} and a {@code properties} array
+     * @return filtered JSON document containing only the requested fields
+     * @throws ResponseStatusException with HTTP 400 if the payload is invalid JSON or has invalid parameters
+     */
+    @Operation(summary = "Include JSON fields", description = "Retains only the specified property paths in the provided JSON document.")
     @RequestMapping(value = "/filter/include", method = RequestMethod.POST, produces = "application/json")
     public String filterInclude(@RequestBody String json) {
         return filter(json, FilterMode.INCLUDE);
     }
 
+    /**
+     * Filters a JSON document by removing the specified property paths.
+     *
+     * @param json JSON object containing {@code data} and a {@code properties} array
+     * @return filtered JSON document with the specified fields removed
+     * @throws ResponseStatusException with HTTP 400 if the payload is invalid JSON or has invalid parameters
+     */
+    @Operation(summary = "Exclude JSON fields", description = "Removes the specified property paths from the provided JSON document.")
     @RequestMapping(value = "/filter/exclude", method = RequestMethod.POST, produces = "application/json")
     public String filterExclude(@RequestBody String json) {
         return filter(json, FilterMode.EXCLUDE);
     }
 
+    /**
+     * Compares two texts line by line and returns all differing lines.
+     *
+     * @param json JSON object containing {@code text1} and {@code text2} string fields
+     * @return comparison result listing 1-based line numbers and differing line contents
+     * @throws ResponseStatusException with HTTP 400 if the input is invalid JSON or misses required string fields
+     */
+    @Operation(summary = "Compare two texts", description = "Compares 'text1' and 'text2' line by line and returns differing lines.")
     @RequestMapping(value = "/diff", method = RequestMethod.POST, produces = "application/json")
     public ComparisonResult diff(@RequestBody String json) {
         logger.debug("POST /api/diff received (inputLength={})", json.length());

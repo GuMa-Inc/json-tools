@@ -1,7 +1,16 @@
 package pl.put.poznan.tools.logic;
 
+/**
+ * Factory assembling a {@link JsonTransformer} decorator chain from {@link TransformOptions}.
+ */
 public class JsonTransformerFactory {
 
+    /**
+     * Builds a transformer chain matching the given options.
+     *
+     * @param options transformation configuration; {@code null} defaults to {@link TransformOptions#defaults()}
+     * @return configured {@link JsonTransformer}
+     */
     public JsonTransformer create(TransformOptions options) {
         TransformOptions effectiveOptions = (options != null) ? options : TransformOptions.defaults();
 
