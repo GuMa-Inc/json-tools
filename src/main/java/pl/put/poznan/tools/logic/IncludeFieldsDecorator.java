@@ -2,8 +2,10 @@ package pl.put.poznan.tools.logic;
 
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.node.ArrayNode;
+import com.fasterxml.jackson.databind.node.NullNode;
 import com.fasterxml.jackson.databind.node.ObjectNode;
 import pl.put.poznan.tools.logic.model.JsonDocument;
+import pl.put.poznan.tools.logic.model.JsonLoader;
 
 import java.util.Collection;
 import java.util.Collections;
@@ -13,6 +15,8 @@ import java.util.Objects;
 import java.util.Set;
 
 public class IncludeFieldsDecorator extends JsonTransformerDecorator {
+
+    private static final JsonDocument NULL_DOCUMENT = new JsonLoader().load("null");
 
     private final Set<String> properties;
     private final FieldPathTree pathTree;
@@ -32,10 +36,16 @@ public class IncludeFieldsDecorator extends JsonTransformerDecorator {
     public JsonOutput transform(JsonDocument document) {
         JsonOutput output = super.transform(document);
         JsonDocument copy = output.getDocument().copy();
+        if (!copy.getRoot().isContainerNode()) {
+            // A scalar root has no fields, so none of the requested ones can be kept.
+            return output.withDocument(NULL_DOCUMENT);
+        }
         filterNode(copy.getRoot(), pathTree);
         return output.withDocument(copy);
     }
 
+    // Keeps the shape of the data: containers emptied by filtering stay in place,
+    // and array elements keep their positions (scalars, which have no fields, become null).
     private void filterNode(JsonNode node, FieldPathTree tree) {
         if (node.isObject()) {
             filterObject((ObjectNode) node, tree);
@@ -53,16 +63,8 @@ public class IncludeFieldsDecorator extends JsonTransformerDecorator {
                 iterator.remove();
             } else if (!childTree.isTerminal()) {
                 JsonNode value = entry.getValue();
-                if (value.isObject()) {
-                    filterObject((ObjectNode) value, childTree);
-                    if (value.isEmpty()) {
-                        iterator.remove();
-                    }
-                } else if (value.isArray()) {
-                    filterArray((ArrayNode) value, childTree);
-                    if (value.isEmpty()) {
-                        iterator.remove();
-                    }
+                if (value.isContainerNode()) {
+                    filterNode(value, childTree);
                 } else {
                     iterator.remove();
                 }
@@ -71,20 +73,12 @@ public class IncludeFieldsDecorator extends JsonTransformerDecorator {
     }
 
     private void filterArray(ArrayNode arrayNode, FieldPathTree tree) {
-        for (int i = arrayNode.size() - 1; i >= 0; i--) {
+        for (int i = 0; i < arrayNode.size(); i++) {
             JsonNode element = arrayNode.get(i);
-            if (element.isObject()) {
-                filterObject((ObjectNode) element, tree);
-                if (element.isEmpty()) {
-                    arrayNode.remove(i);
-                }
-            } else if (element.isArray()) {
-                filterArray((ArrayNode) element, tree);
-                if (element.isEmpty()) {
-                    arrayNode.remove(i);
-                }
+            if (element.isContainerNode()) {
+                filterNode(element, tree);
             } else {
-                arrayNode.remove(i);
+                arrayNode.set(i, NullNode.getInstance());
             }
         }
     }
