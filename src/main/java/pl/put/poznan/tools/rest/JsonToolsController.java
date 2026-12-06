@@ -55,11 +55,27 @@ public class JsonToolsController {
         }
     }
 
+    /**
+     * Filters a JSON document to retain only the specified property paths.
+     *
+     * @param json JSON object containing {@code data} and a {@code properties} array
+     * @return filtered JSON document containing only the requested fields
+     * @throws ResponseStatusException with HTTP 400 if the payload is invalid JSON or has invalid parameters
+     */
+    @Operation(summary = "Include JSON fields", description = "Retains only the specified property paths in the provided JSON document.")
     @RequestMapping(value = "/filter/include", method = RequestMethod.POST, produces = "application/json")
     public String filterInclude(@RequestBody String json) {
         return filter(json, FilterMode.INCLUDE);
     }
 
+    /**
+     * Filters a JSON document by removing the specified property paths.
+     *
+     * @param json JSON object containing {@code data} and a {@code properties} array
+     * @return filtered JSON document with the specified fields removed
+     * @throws ResponseStatusException with HTTP 400 if the payload is invalid JSON or has invalid parameters
+     */
+    @Operation(summary = "Exclude JSON fields", description = "Removes the specified property paths from the provided JSON document.")
     @RequestMapping(value = "/filter/exclude", method = RequestMethod.POST, produces = "application/json")
     public String filterExclude(@RequestBody String json) {
         return filter(json, FilterMode.EXCLUDE);

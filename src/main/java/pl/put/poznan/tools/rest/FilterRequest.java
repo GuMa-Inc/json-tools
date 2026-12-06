@@ -6,6 +6,9 @@ import pl.put.poznan.tools.logic.model.JsonDocument;
 import java.util.LinkedHashSet;
 import java.util.Set;
 
+/**
+ * Request payload model for filtering endpoints holding the target JSON document and property paths.
+ */
 final class FilterRequest {
 
     private final JsonDocument data;
@@ -16,6 +19,15 @@ final class FilterRequest {
         this.properties = properties;
     }
 
+    /**
+     * Extracts and validates the required {@code data} field and {@code properties} string array
+     * from a parsed request document.
+     *
+     * @param requestDoc parsed JSON request body
+     * @return validated {@code FilterRequest} instance
+     * @throws IllegalArgumentException if the root is not an object, {@code data} is missing or {@code null},
+     *                                  or {@code properties} is not an array of strings
+     */
     static FilterRequest from(JsonDocument requestDoc) {
         JsonNode root = requestDoc.getRoot();
         if (!root.isObject()) {
@@ -42,10 +54,16 @@ final class FilterRequest {
         return new FilterRequest(dataDoc, properties);
     }
 
+    /**
+     * @return JSON document to filter
+     */
     JsonDocument getData() {
         return data;
     }
 
+    /**
+     * @return set of property paths to include or exclude
+     */
     Set<String> getProperties() {
         return properties;
     }
