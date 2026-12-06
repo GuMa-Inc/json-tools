@@ -1,0 +1,45 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>JSON tools</title>
+    <link rel="stylesheet" href="dashboard.css">
+</head>
+<body>
+<nav>
+    <div class="brand">JSON tools</div>
+    <h2>Actions</h2>
+    <ul id="actions"></ul>
+</nav>
+<main>
+    <h1 id="action-title"></h1>
+    <div class="panes">
+        <div class="pane">
+            <div class="field">
+                <div class="field-head">
+                    <label class="field-label" id="input-label-1" for="input-1">Input</label>
+                    <button id="run">Run</button>
+                </div>
+                <textarea id="input-1" spellcheck="false"></textarea>
+            </div>
+            <div class="field" id="input-field-2" hidden>
+                <label class="field-label" for="input-2">Second JSON</label>
+                <textarea id="input-2" spellcheck="false"></textarea>
+            </div>
+            <div class="inline-field" id="properties-field" hidden>
+                <label class="field-label" for="properties">Fields (comma-separated)</label>
+                <input id="properties" type="text" spellcheck="false">
+            </div>
+        </div>
+        <div class="pane">
+            <div class="field">
+                <label class="field-label" for="output">Output</label>
+                <textarea id="output" readonly spellcheck="false"></textarea>
+            </div>
+        </div>
+    </div>
+</main>
+<script src="dashboard.js"></script>
+</body>
+</html>
