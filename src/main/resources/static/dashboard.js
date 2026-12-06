@@ -1,10 +1,10 @@
-// Lista akcji w sidebarze. Nowy endpoint = nowy wpis tutaj.
-//   inputs: 1 albo 2 pola wejściowe (2 = np. diff, pola jedno nad drugim)
-//   properties: czy pokazać pole z listą pól (filtry)
-//   body: buduje treść żądania z wpisanego tekstu
+// Actions listed in the sidebar. A new endpoint = a new entry here.
+//   inputs: 1 or 2 input fields (2 = e.g. diff, fields stacked vertically)
+//   properties: whether to show the field list input (filters)
+//   body: builds the request body from the entered text
 //
-// JSON od użytkownika jest wklejany do body jako tekst, bez JSON.parse,
-// żeby nie zgubić precyzji liczb ani zduplikowanych kluczy (backend je odrzuca).
+// The user's JSON is inserted into the body as text, without JSON.parse,
+// so number precision and duplicate keys (which the backend rejects) are preserved.
 const ACTIONS = [
     {
         id: 'minimize',
@@ -52,7 +52,7 @@ function select(action) {
     }
     el('action-title').textContent = 'POST ' + action.url;
     el('input-field-2').hidden = action.inputs < 2;
-    el('input-label-1').textContent = action.inputs < 2 ? 'Dane wejściowe' : 'Pierwszy JSON';
+    el('input-label-1').textContent = action.inputs < 2 ? 'Input' : 'First JSON';
     el('properties-field').hidden = !action.properties;
     el('output').value = '';
 }
@@ -72,9 +72,9 @@ async function run() {
             body: body,
         });
         const text = await response.text();
-        output.value = response.ok ? text : 'Błąd ' + response.status + ': ' + errorMessage(text);
+        output.value = response.ok ? text : 'Error ' + response.status + ': ' + errorMessage(text);
     } catch (e) {
-        output.value = 'Brak połączenia z API: ' + e.message;
+        output.value = 'Could not reach the API: ' + e.message;
     }
 }
 

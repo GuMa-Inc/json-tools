@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="pl">
+<html lang="en">
 <head>
     <meta charset="utf-8">
     <title>JSON tools</title>
@@ -19,7 +19,7 @@
 </head>
 <body>
 <nav>
-    <h2>Akcje</h2>
+    <h2>Actions</h2>
     <ul id="actions"></ul>
 </nav>
 <main>
@@ -27,22 +27,22 @@
     <div class="panes">
         <div class="pane">
             <label class="field">
-                <span id="input-label-1">Dane wejściowe</span>
+                <span id="input-label-1">Input</span>
                 <textarea id="input-1" spellcheck="false"></textarea>
             </label>
             <label class="field" id="input-field-2" hidden>
-                <span>Drugi JSON</span>
+                <span>Second JSON</span>
                 <textarea id="input-2" spellcheck="false"></textarea>
             </label>
             <label id="properties-field" hidden>
-                Pola (oddzielone przecinkami)
+                Fields (comma-separated)
                 <input id="properties" type="text">
             </label>
-            <button id="run">Wykonaj</button>
+            <button id="run">Run</button>
         </div>
         <div class="pane">
             <label class="field">
-                <span>Wynik</span>
+                <span>Output</span>
                 <textarea id="output" readonly spellcheck="false"></textarea>
             </label>
         </div>
