@@ -13,6 +13,8 @@
         .panes { flex: 1; display: flex; gap: 1rem; min-height: 0; }
         .pane { flex: 1; display: flex; flex-direction: column; gap: 0.5rem; }
         .field { flex: 1; display: flex; flex-direction: column; }
+        .field-head { display: flex; align-items: center; gap: 0.5rem; }
+        .field-head button { flex: 1; }
         textarea { flex: 1; font-family: monospace; resize: none; }
         [hidden] { display: none !important; }
     </style>
@@ -26,10 +28,13 @@
     <h1 id="action-title"></h1>
     <div class="panes">
         <div class="pane">
-            <label class="field">
-                <span id="input-label-1">Input</span>
+            <div class="field">
+                <div class="field-head">
+                    <label id="input-label-1" for="input-1">Input</label>
+                    <button id="run">Run</button>
+                </div>
                 <textarea id="input-1" spellcheck="false"></textarea>
-            </label>
+            </div>
             <label class="field" id="input-field-2" hidden>
                 <span>Second JSON</span>
                 <textarea id="input-2" spellcheck="false"></textarea>
@@ -38,7 +43,6 @@
                 Fields (comma-separated)
                 <input id="properties" type="text">
             </label>
-            <button id="run">Run</button>
         </div>
         <div class="pane">
             <label class="field">
