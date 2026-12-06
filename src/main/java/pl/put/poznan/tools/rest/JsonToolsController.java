@@ -65,6 +65,14 @@ public class JsonToolsController {
         return filter(json, FilterMode.EXCLUDE);
     }
 
+    /**
+     * Compares two texts line by line and returns all differing lines.
+     *
+     * @param json JSON object containing {@code text1} and {@code text2} string fields
+     * @return comparison result listing 1-based line numbers and differing line contents
+     * @throws ResponseStatusException with HTTP 400 if the input is invalid JSON or misses required string fields
+     */
+    @Operation(summary = "Compare two texts", description = "Compares 'text1' and 'text2' line by line and returns differing lines.")
     @RequestMapping(value = "/diff", method = RequestMethod.POST, produces = "application/json")
     public ComparisonResult diff(@RequestBody String json) {
         logger.debug("POST /api/diff received (inputLength={})", json.length());

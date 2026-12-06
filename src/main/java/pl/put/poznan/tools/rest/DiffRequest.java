@@ -3,6 +3,9 @@ package pl.put.poznan.tools.rest;
 import com.fasterxml.jackson.databind.JsonNode;
 import pl.put.poznan.tools.logic.model.JsonDocument;
 
+/**
+ * Request payload model for {@code POST /api/diff} holding two text values to compare.
+ */
 final class DiffRequest {
 
     private final String text1;
@@ -13,6 +16,13 @@ final class DiffRequest {
         this.text2 = text2;
     }
 
+    /**
+     * Extracts and validates required string fields {@code text1} and {@code text2} from a JSON object.
+     *
+     * @param requestDoc parsed request JSON document
+     * @return validated {@code DiffRequest} instance
+     * @throws IllegalArgumentException if the root is not an object or either field is missing or not a string
+     */
     static DiffRequest from(JsonDocument requestDoc) {
         JsonNode root = requestDoc.getRoot();
         if (!root.isObject()) {
