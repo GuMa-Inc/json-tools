@@ -78,6 +78,7 @@ function select(action) {
     fillExample(el('input-2'), (action.example || [])[1]);
     fillExample(el('properties'), action.exampleProperties);
     el('output').value = '';
+    el('output').classList.remove('error');
 }
 
 // Replaces the field with the action's example, unless the user has typed their own data.
@@ -95,7 +96,10 @@ function parseProperties(text) {
 async function run() {
     const body = current.body(el('input-1').value, el('input-2').value, parseProperties(el('properties').value));
     const output = el('output');
+    const button = el('run');
     output.value = '...';
+    output.classList.remove('error');
+    button.disabled = true;
     try {
         const response = await fetch(current.url, {
             method: 'POST',
@@ -104,8 +108,12 @@ async function run() {
         });
         const text = await response.text();
         output.value = response.ok ? text : 'Error ' + response.status + ': ' + errorMessage(text);
+        output.classList.toggle('error', !response.ok);
     } catch (e) {
         output.value = 'Could not reach the API: ' + e.message;
+        output.classList.add('error');
+    } finally {
+        button.disabled = false;
     }
 }
 

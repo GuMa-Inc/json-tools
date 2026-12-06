@@ -2,25 +2,13 @@
 <html lang="en">
 <head>
     <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
     <title>JSON tools</title>
-    <style>
-        body { display: flex; margin: 0; height: 100vh; }
-        nav { width: 240px; border-right: 1px solid #ccc; padding: 1rem; }
-        nav ul { list-style: none; padding: 0; }
-        nav button { width: 100%; text-align: left; margin-bottom: 0.25rem; }
-        nav button.active { font-weight: bold; }
-        main { flex: 1; display: flex; flex-direction: column; padding: 1rem; gap: 0.5rem; }
-        .panes { flex: 1; display: flex; gap: 1rem; min-height: 0; }
-        .pane { flex: 1; display: flex; flex-direction: column; gap: 0.5rem; }
-        .field { flex: 1; display: flex; flex-direction: column; }
-        .field-head { display: flex; align-items: center; gap: 0.5rem; }
-        .field-head button { flex: 1; }
-        textarea { flex: 1; font-family: monospace; resize: none; }
-        [hidden] { display: none !important; }
-    </style>
+    <link rel="stylesheet" href="dashboard.css">
 </head>
 <body>
 <nav>
+    <div class="brand">JSON tools</div>
     <h2>Actions</h2>
     <ul id="actions"></ul>
 </nav>
@@ -30,25 +18,25 @@
         <div class="pane">
             <div class="field">
                 <div class="field-head">
-                    <label id="input-label-1" for="input-1">Input</label>
+                    <label class="field-label" id="input-label-1" for="input-1">Input</label>
                     <button id="run">Run</button>
                 </div>
                 <textarea id="input-1" spellcheck="false"></textarea>
             </div>
-            <label class="field" id="input-field-2" hidden>
-                <span>Second JSON</span>
+            <div class="field" id="input-field-2" hidden>
+                <label class="field-label" for="input-2">Second JSON</label>
                 <textarea id="input-2" spellcheck="false"></textarea>
-            </label>
-            <label id="properties-field" hidden>
-                Fields (comma-separated)
-                <input id="properties" type="text">
-            </label>
+            </div>
+            <div class="inline-field" id="properties-field" hidden>
+                <label class="field-label" for="properties">Fields (comma-separated)</label>
+                <input id="properties" type="text" spellcheck="false">
+            </div>
         </div>
         <div class="pane">
-            <label class="field">
-                <span>Output</span>
+            <div class="field">
+                <label class="field-label" for="output">Output</label>
                 <textarea id="output" readonly spellcheck="false"></textarea>
-            </label>
+            </div>
         </div>
     </div>
 </main>
