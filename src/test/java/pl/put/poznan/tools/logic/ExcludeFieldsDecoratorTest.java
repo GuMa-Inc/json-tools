@@ -29,13 +29,43 @@ class ExcludeFieldsDecoratorTest {
     }
 
     @Test
-    void removesParentObjectWhenAllItsFieldsAreExcluded() {
+    void keepsParentObjectWhenAllItsFieldsAreExcluded() {
         JsonDocument input = loader.load("{\"name\":\"Jan\",\"address\":{\"city\":\"Poznań\"}}");
         JsonTransformer decorator = new ExcludeFieldsDecorator(base, Collections.singletonList("address.city"));
 
         JsonOutput result = decorator.transform(input);
 
-        assertEquals(loader.load("{\"name\":\"Jan\"}"), result.getDocument());
+        assertEquals(loader.load("{\"name\":\"Jan\",\"address\":{}}"), result.getDocument());
+    }
+
+    @Test
+    void keepsArrayElementPositionsWhenElementBecomesEmpty() {
+        JsonDocument input = loader.load("{\"items\":[{\"secret\":1},{\"id\":2}]}");
+        JsonTransformer decorator = new ExcludeFieldsDecorator(base, Collections.singletonList("items.secret"));
+
+        JsonOutput result = decorator.transform(input);
+
+        assertEquals(loader.load("{\"items\":[{},{\"id\":2}]}"), result.getDocument());
+    }
+
+    @Test
+    void excludesFieldsFromObjectsInRootArrayAndNestedArrays() {
+        JsonDocument input = loader.load("[{\"a\":1,\"b\":2},[{\"a\":3}],5,{\"b\":4}]");
+        JsonTransformer decorator = new ExcludeFieldsDecorator(base, Collections.singletonList("a"));
+
+        JsonOutput result = decorator.transform(input);
+
+        assertEquals(loader.load("[{\"b\":2},[{}],5,{\"b\":4}]"), result.getDocument());
+    }
+
+    @Test
+    void keepsArrayThatBecomesEmptyOfFields() {
+        JsonDocument input = loader.load("{\"user\":{\"tags\":[{\"secret\":\"x\"}]}}");
+        JsonTransformer decorator = new ExcludeFieldsDecorator(base, Collections.singletonList("user.tags.secret"));
+
+        JsonOutput result = decorator.transform(input);
+
+        assertEquals(loader.load("{\"user\":{\"tags\":[{}]}}"), result.getDocument());
     }
 
     @Test

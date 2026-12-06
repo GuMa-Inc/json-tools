@@ -64,4 +64,50 @@ class JsonToolsControllerTest {
                         .contentType(MediaType.APPLICATION_JSON))
                 .andExpect(status().isBadRequest());
     }
+
+    @Test
+    void includeKeepsArrayElementPositions() throws Exception {
+        mockMvc.perform(post("/api/filter/include")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"data\":{\"items\":[{\"secret\":1},{\"id\":2,\"secret\":3}],\"name\":\"Jan\"},"
+                                + "\"properties\":[\"items.id\"]}"))
+                .andExpect(status().isOk())
+                .andExpect(content().contentTypeCompatibleWith(MediaType.APPLICATION_JSON))
+                .andExpect(content().string("{\"items\":[{},{\"id\":2}]}"));
+    }
+
+    @Test
+    void excludeKeepsArrayElementPositionsAndEmptyContainers() throws Exception {
+        mockMvc.perform(post("/api/filter/exclude")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"data\":{\"items\":[{\"secret\":1},{\"id\":2}],\"address\":{\"zip\":\"60-965\"}},"
+                                + "\"properties\":[\"items.secret\",\"address.zip\"]}"))
+                .andExpect(status().isOk())
+                .andExpect(content().contentTypeCompatibleWith(MediaType.APPLICATION_JSON))
+                .andExpect(content().string("{\"items\":[{},{\"id\":2}],\"address\":{}}"));
+    }
+
+    @Test
+    void filterReturns400WhenPropertiesAreMissing() throws Exception {
+        mockMvc.perform(post("/api/filter/include")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"data\":{\"a\":1}}"))
+                .andExpect(status().isBadRequest());
+    }
+
+    @Test
+    void filterReturns400WhenDataIsMissing() throws Exception {
+        mockMvc.perform(post("/api/filter/exclude")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"properties\":[\"a\"]}"))
+                .andExpect(status().isBadRequest());
+    }
+
+    @Test
+    void filterReturns400OnInvalidJson() throws Exception {
+        mockMvc.perform(post("/api/filter/exclude")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"data\": "))
+                .andExpect(status().isBadRequest());
+    }
 }

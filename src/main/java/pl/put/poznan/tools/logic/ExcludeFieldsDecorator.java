@@ -1,7 +1,6 @@
 package pl.put.poznan.tools.logic;
 
 import com.fasterxml.jackson.databind.JsonNode;
-import com.fasterxml.jackson.databind.node.ArrayNode;
 import com.fasterxml.jackson.databind.node.ObjectNode;
 import pl.put.poznan.tools.logic.model.JsonDocument;
 
@@ -36,11 +35,15 @@ public class ExcludeFieldsDecorator extends JsonTransformerDecorator {
         return output.withDocument(copy);
     }
 
+    // Removes only the listed fields. Containers emptied by this stay in place
+    // and array elements keep their positions, so the shape of the data is unchanged.
     private void excludeFromNode(JsonNode node, FieldPathTree tree) {
         if (node.isObject()) {
             excludeFromObject((ObjectNode) node, tree);
         } else if (node.isArray()) {
-            excludeFromArray((ArrayNode) node, tree);
+            for (JsonNode element : node) {
+                excludeFromNode(element, tree);
+            }
         }
     }
 
@@ -55,23 +58,7 @@ public class ExcludeFieldsDecorator extends JsonTransformerDecorator {
             if (childTree.isTerminal()) {
                 iterator.remove();
             } else {
-                JsonNode value = entry.getValue();
-                int sizeBefore = value.size();
-                excludeFromNode(value, childTree);
-                if (sizeBefore > 0 && value.isEmpty() && (value.isObject() || value.isArray())) {
-                    iterator.remove();
-                }
-            }
-        }
-    }
-
-    private void excludeFromArray(ArrayNode arrayNode, FieldPathTree tree) {
-        for (int i = arrayNode.size() - 1; i >= 0; i--) {
-            JsonNode element = arrayNode.get(i);
-            int sizeBefore = element.size();
-            excludeFromNode(element, tree);
-            if (sizeBefore > 0 && element.isEmpty() && (element.isObject() || element.isArray())) {
-                arrayNode.remove(i);
+                excludeFromNode(entry.getValue(), childTree);
             }
         }
     }
