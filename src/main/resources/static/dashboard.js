@@ -96,10 +96,12 @@ function parseProperties(text) {
 async function run() {
     const body = current.body(el('input-1').value, el('input-2').value, parseProperties(el('properties').value));
     const output = el('output');
-    const button = el('run');
+    const buttons = [el('run'), ...el('actions').querySelectorAll('button')];
     output.value = '...';
     output.classList.remove('error');
-    button.disabled = true;
+    for (const button of buttons) {
+        button.disabled = true;
+    }
     try {
         const response = await fetch(current.url, {
             method: 'POST',
@@ -113,7 +115,9 @@ async function run() {
         output.value = 'Could not reach the API: ' + e.message;
         output.classList.add('error');
     } finally {
-        button.disabled = false;
+        for (const button of buttons) {
+            button.disabled = false;
+        }
     }
 }
 

@@ -88,12 +88,14 @@ nav button {
     cursor: pointer;
 }
 
-nav button:hover { background: var(--sidebar-hover); color: #fff; }
+nav button:not(:disabled):hover { background: var(--sidebar-hover); color: #fff; }
 
 nav button.active {
     background: var(--accent);
     color: #fff;
 }
+
+nav button:disabled { opacity: 0.6; cursor: progress; }
 
 /* Main area */
 
