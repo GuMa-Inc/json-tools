@@ -64,4 +64,4 @@ jobs:
         env:
           TARGET: ${{ secrets.DEPLOY_USER }}@${{ secrets.DEPLOY_HOST }}
         run: |
-          ssh "$TARGET" 'for i in $(seq 1 30); do curl -fs -o /dev/null http://127.0.0.1:8081/test && exit 0; sleep 2; done; echo "Aplikacja nie odpowiada"; exit 1'
+          ssh "$TARGET" 'for i in $(seq 1 30); do curl -fs -o /dev/null http://127.0.0.1:8081/actuator/health && exit 0; sleep 2; done; echo "Aplikacja nie odpowiada"; exit 1'
