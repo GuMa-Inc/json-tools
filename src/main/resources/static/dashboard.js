@@ -8,14 +8,12 @@
 const ACTIONS = [
     {
         id: 'minimize',
-        label: 'Minify',
         url: '/api/minimize',
         inputs: 1,
         body: (a) => a,
     },
     {
         id: 'filter-include',
-        label: 'Filtr: zostaw pola',
         url: '/api/filter/include',
         inputs: 1,
         properties: true,
@@ -23,7 +21,6 @@ const ACTIONS = [
     },
     {
         id: 'filter-exclude',
-        label: 'Filtr: usuń pola',
         url: '/api/filter/exclude',
         inputs: 1,
         properties: true,
@@ -38,7 +35,7 @@ function renderSidebar() {
     const list = el('actions');
     for (const action of ACTIONS) {
         const button = document.createElement('button');
-        button.textContent = action.label;
+        button.textContent = action.url.split('/').pop();
         button.title = 'POST ' + action.url;
         button.dataset.id = action.id;
         button.addEventListener('click', () => select(action));
@@ -53,7 +50,7 @@ function select(action) {
     for (const button of el('actions').querySelectorAll('button')) {
         button.classList.toggle('active', button.dataset.id === action.id);
     }
-    el('action-title').textContent = action.label + ' (POST ' + action.url + ')';
+    el('action-title').textContent = 'POST ' + action.url;
     el('input-field-2').hidden = action.inputs < 2;
     el('input-label-1').textContent = action.inputs < 2 ? 'Dane wejściowe' : 'Pierwszy JSON';
     el('properties-field').hidden = !action.properties;
