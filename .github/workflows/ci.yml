@@ -21,8 +21,15 @@ jobs:
           distribution: 'temurin'
           cache: 'maven'
 
-      - name: Budowanie projektu i uruchomienie testów
+      - name: Budowanie projektu, testy i generowanie Javadoc
         run: mvn -B verify
+
+      - name: Zapisanie dokumentacji Javadoc
+        uses: actions/upload-artifact@v4
+        with:
+          name: javadoc-html
+          path: target/site/apidocs
+          if-no-files-found: error
 
       - name: Zapisanie zbudowanego JAR-a
         if: github.event_name == 'push'

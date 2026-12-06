@@ -1,5 +1,6 @@
 package pl.put.poznan.tools.rest;
 
+import io.swagger.v3.oas.annotations.Operation;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.http.HttpStatus;
@@ -16,6 +17,9 @@ import pl.put.poznan.tools.logic.model.InvalidJsonException;
 import pl.put.poznan.tools.logic.model.JsonDocument;
 import pl.put.poznan.tools.logic.model.JsonLoader;
 
+/**
+ * REST controller exposing JSON transformation endpoints under {@code /api}.
+ */
 @RestController
 @RequestMapping("/api")
 public class JsonToolsController {
@@ -26,6 +30,14 @@ public class JsonToolsController {
     private final JsonTransformerFactory transformerFactory = new JsonTransformerFactory();
     private final TextComparator textComparator = new TextComparator();
 
+    /**
+     * Minifies a JSON document by removing all non-essential whitespace.
+     *
+     * @param json raw JSON input payload
+     * @return compact single-line JSON representation
+     * @throws ResponseStatusException with HTTP 400 if the input is empty or invalid JSON
+     */
+    @Operation(summary = "Minify JSON", description = "Returns a compact single-line JSON without unnecessary whitespace.")
     @RequestMapping(value = "/minimize", method = RequestMethod.POST, produces = "application/json")
     public String minimize(@RequestBody String json) {
         logger.debug("POST /api/minimize received (inputLength={})", json.length());
