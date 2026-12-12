@@ -60,7 +60,7 @@ jobs:
 
   deploy:
     needs: build-and-test
-    if: github.event_name == 'push' || github.event_name == 'release'
+    if: github.event_name == 'push'
     runs-on: ubuntu-latest
     concurrency:
       group: deploy-hermes
