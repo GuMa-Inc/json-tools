@@ -1,14 +1,21 @@
 name: Java CI/CD - Build, Test & Deploy
 
+permissions:
+  contents: read
+
 on:
   push:
     branches: [ "main", "master" ]
   pull_request:
     branches: [ "main", "master" ]
+  release:
+    types: [published]
 
 jobs:
   build-and-test:
     runs-on: ubuntu-latest
+    permissions:
+      contents: write
 
     steps:
       - name: Pobranie kodu z repozytorium
@@ -31,21 +38,35 @@ jobs:
           path: target/site/apidocs
           if-no-files-found: error
 
-      - name: Zapisanie zbudowanego JAR-a
+      - name: Przygotowanie dokumentacji do GitHub Pages
         if: github.event_name == 'push'
+        uses: actions/upload-pages-artifact@v3
+        with:
+          path: target/site/apidocs
+
+      - name: Zapisanie zbudowanego JAR-a
+        if: github.event_name == 'push' || github.event_name == 'release'
         uses: actions/upload-artifact@v4
         with:
           name: app-jar
           path: target/io-project-architecture-*.jar
           if-no-files-found: error
 
+      - name: Publikacja JAR w GitHub Releases
+        if: github.event_name == 'release'
+        uses: softprops/action-gh-release@v2
+        with:
+          files: target/io-project-architecture-*.jar
+
   deploy:
     needs: build-and-test
-    if: github.event_name == 'push'
+    if: github.event_name == 'push' || github.event_name == 'release'
     runs-on: ubuntu-latest
     concurrency:
       group: deploy-hermes
       cancel-in-progress: false
+    permissions:
+      contents: read
 
     steps:
       - name: Pobranie JAR-a
@@ -72,3 +93,20 @@ jobs:
           TARGET: ${{ secrets.DEPLOY_USER }}@${{ secrets.DEPLOY_HOST }}
         run: |
           ssh "$TARGET" 'for i in $(seq 1 30); do curl -fs -o /dev/null http://127.0.0.1:8081/actuator/health && exit 0; sleep 2; done; echo "Aplikacja nie odpowiada"; exit 1'
+
+  deploy-pages:
+    needs: build-and-test
+    if: github.event_name == 'push'
+    runs-on: ubuntu-latest
+    permissions:
+      pages: write
+      id-token: write
+
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+
+    steps:
+      - name: Publikacja dokumentacji Javadoc
+        id: deployment
+        uses: actions/deploy-pages@v4
